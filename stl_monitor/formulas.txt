@@ -1,0 +1,49 @@
+event_engineExplode:
+always[0:50]((prev_running > 0.5 and prev_acceleration >= 1 and prev_velocity >= 100) implies (running < 0.5 and engine_blown > 0.5 and abs(acceleration) <= 0.0001 and abs(running_time - prev_running_time) <= 0.0001))
+END
+ 
+process_Moving:
+always[0:50](((process > 0.5) implies (prev_running > 0.5 and (prev_action <= 0.5))) and ((prev_running > 0.5 and (prev_action <= 0.5)) implies (process > 0.5))) and 
+always[0:50]((((prev_process > 0.5) and ((running_time - prev_running_time) > 0.005)) implies (abs(velocity - prev_velocity - prev_acceleration * 0.01) <= 0.0001 and abs(displacement - prev_displacement - prev_velocity * 0.01) <= 0.0001 and abs(running_time - prev_running_time - 0.01) <= 0.0001)) and (((process > 0.5) and ((running_time - prev_running_time) <= 0.005)) implies (abs(velocity - prev_velocity) <= 0.0001 and abs(displacement - prev_displacement) <= 0.0001 and abs(running_time - prev_running_time) <= 0.0001)))
+END
+ 
+action_accelerate:
+always[0:50]((prev_action_accelerate > 0.5) implies (prev_running > 0.5 and prev_acceleration < prev_upLimit)) and 
+always[0:50](((prev_action_accelerate > 0.5) and (prev_running > 0.5 and prev_acceleration < prev_upLimit)) implies ((acceleration - prev_acceleration - 1) <= 0.0001 and abs(running_time - prev_running_time) <= 0.0001))
+END
+ 
+
+action_decelerate:
+always[0:50]((prev_action_decelerate > 0.5) implies (prev_running > 0.5 and prev_acceleration > prev_downLimit)) and 
+always[0:50](((prev_action_decelerate > 0.5) and (prev_running > 0.5 and prev_acceleration > prev_downLimit)) implies ((acceleration - prev_acceleration + 1) <= 0.0001 and abs(running_time - prev_running_time) <= 0.0001))
+END
+ 
+
+ 
+action_stop:
+always[0:50]((prev_action_stop > 0.5) implies (abs(prev_velocity) <= 0.0001 and prev_displacement >= 30 and prev_engine_blown < 0.5)) and 
+always[0:50](((prev_action_stop > 0.5) and (abs(prev_velocity) <= 0.0001 and prev_displacement >= 30 and prev_engine_blown < 0.5)) implies (goal > 0.5 and abs(running_time - prev_running_time) <= 0.0001))
+END
+
+ME_actions:
+always[0:50] ( ( ((prev_action_accelerate > 0.5) and (prev_action_decelerate > 0.5)) implies not(conflict_acl_dcl) ) and ( ((prev_action_stop > 0.5) and (prev_action_decelerate > 0.5)) implies not(conflict_stp_dcl)) and  ( ((prev_action_accelerate > 0.5) and (prev_action_stop > 0.5)) implies not(conflict_acl_stp) )) and 
+always[0:50](((prev_action_accelerate > 0.5) or (prev_action_decelerate > 0.5) or (prev_action_stop > 0.5)) implies (not (prev_running > 0.5 and prev_acceleration >= 1 and prev_velocity >= 100)))
+END
+ 
+
+update_semantics:
+always[0:50]((prev_running > 0.5 and prev_acceleration >= 1 and prev_velocity >= 100) implies (running < 0.5 and engine_blown > 0.5 and (abs(acceleration) <= 0.0001) and (abs(running_time - prev_running_time) <= 0.0001) and (abs(velocity - prev_velocity) <= 0.0001) and (abs(displacement - prev_displacement) <= 0.0001) and (abs(goal - prev_goal) <= 0.0001) and (abs(upLimit - prev_upLimit) <= 0.0001) and (abs(downLimit - prev_downLimit) <= 0.0001))) and 
+always[0:50]((prev_action_accelerate > 0.5 and (prev_running > 0.5 and prev_acceleration < prev_upLimit)) implies (((acceleration - prev_acceleration - 1) <= 0.0001) and (abs(running_time - prev_running_time) <= 0.0001) and (abs(velocity - prev_velocity) <= 0.0001) and (abs(displacement - prev_displacement) <= 0.0001) and (abs(goal - prev_goal) <= 0.0001) and (abs(upLimit - prev_upLimit) <= 0.0001) and (abs(downLimit - prev_downLimit) <= 0.0001) and (abs(running - prev_running) <= 0.0001) and (abs(engine_blown - prev_engine_blown) <= 0.0001))) and 
+always[0:50]((prev_action_decelerate > 0.5 and (prev_running > 0.5 and prev_acceleration > prev_downLimit)) implies ((((acceleration - prev_acceleration) + 1) <= 0.0001) and (abs(running_time - prev_running_time) <= 0.0001) and (abs(velocity - prev_velocity) <= 0.0001) and (abs(displacement - prev_displacement) <= 0.0001) and (abs(goal - prev_goal) <= 0.0001) and (abs(upLimit - prev_upLimit) <= 0.0001) and (abs(downLimit - prev_downLimit) <= 0.0001) and (abs(running - prev_running) <= 0.0001) and (abs(engine_blown - prev_engine_blown) <= 0.0001))) and 
+always[0:50]((prev_action_stop > 0.5 and (abs(prev_velocity) <= 0.0001 and prev_displacement >= 30 and prev_engine_blown < 0.5)) implies ( (abs(acceleration - prev_acceleration) <= 0.0001) and (abs(running_time - prev_running_time) <= 0.0001) and (abs(velocity - prev_velocity) <= 0.0001) and (abs(displacement - prev_displacement) <= 0.0001) and (goal > 0.5) and (abs(upLimit - prev_upLimit) <= 0.0001) and (abs(downLimit - prev_downLimit) <= 0.0001) and (abs(engine_blown - prev_engine_blown) <= 0.0001)))
+END
+ 
+initial:
+always[0:50]((initial == 1) implies (running > 0.5 and engine_blown < 0.5 and goal < 0.5 and running_time == 0 and displacement == 0 and velocity == 0 and acceleration == 0 and (upLimit == 1)  and (downLimit + 1) == 0))
+END
+
+ 
+goal:
+eventually[0:50](goal > 0.5 and engine_blown < 0.5 and running_time <= 50.0001)
+END
+ 
